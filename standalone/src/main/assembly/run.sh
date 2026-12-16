@@ -19,6 +19,19 @@
 cd /home/uuihome/uui/bert-master/ || exit
 
 mkdir -p upload
-nohup sh -c 'python -u api_squad_online.py 33011 2>&1 | tee online.log' | tee nohup.out &
-nohup sh -c 'python -u api_squad_offline.py 33012 2>&1 | tee offline.log' | tee nohup.out &
-python -u upload.py 33013 2>&1 | tee upload.log
+
+# One worker per service: the active model and the training task table live in process memory.
+GUNICORN=(gunicorn --workers 1 --threads 4 --timeout 120 --no-control-socket)
+
+pids=()
+"${GUNICORN[@]}" --bind 0.0.0.0:33011 "api_squad_online:create_app()" & pids+=($!)
+"${GUNICORN[@]}" --bind 0.0.0.0:33012 "api_squad_offline:create_app()" & pids+=($!)
+"${GUNICORN[@]}" --bind 0.0.0.0:33013 "upload:create_app()" & pids+=($!)
+
+# The probes only check one port, so the container has to exit when any service dies.
+trap 'kill -TERM "${pids[@]}" 2>/dev/null' TERM INT
+wait -n
+status=$?
+kill -TERM "${pids[@]}" 2>/dev/null
+wait
+exit $status
