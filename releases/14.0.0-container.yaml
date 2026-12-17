@@ -1,0 +1,10 @@
+distribution_type: 'container'
+container_release_tag: '14.0.0'
+project: 'usecase-ui-nlp'
+container_pull_registry: nexus3.onap.org:10003
+container_push_registry: nexus3.onap.org:10002
+log_dir: 'usecase-ui-nlp-master-docker-java-daily/1006'
+ref: 'e60aa9fe22451bdf07334e08d804b267d1e6c316'
+containers:
+    - name: 'usecase-ui-nlp'
+      version: '14.0.0-STAGING-20261217T195614Z'
